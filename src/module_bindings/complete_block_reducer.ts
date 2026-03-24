@@ -11,6 +11,6 @@ import {
 } from "spacetimedb";
 
 export default {
-  sessionId: __t.u64(),
+  commandId: __t.u64(),
   seqNum: __t.u64(),
 };

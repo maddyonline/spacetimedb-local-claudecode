@@ -35,55 +35,114 @@ import {
 
 // Import all reducer arg schemas
 import AppendBlockReducer from "./append_block_reducer";
+import ClaimCommandReducer from "./claim_command_reducer";
 import CompleteBlockReducer from "./complete_block_reducer";
-import CreateSessionReducer from "./create_session_reducer";
+import CompleteCommandReducer from "./complete_command_reducer";
+import CreateConversationReducer from "./create_conversation_reducer";
+import RegisterServerReducer from "./register_server_reducer";
+import RenameConversationReducer from "./rename_conversation_reducer";
+import ServerHeartbeatReducer from "./server_heartbeat_reducer";
+import SetDisplayNameReducer from "./set_display_name_reducer";
 import StartBlockReducer from "./start_block_reducer";
-import UpdateSessionReducer from "./update_session_reducer";
+import SubmitCommandReducer from "./submit_command_reducer";
+import UpdateCommandStatusReducer from "./update_command_status_reducer";
 
 // Import all procedure arg schemas
 
 // Import all table schema definitions
+import CommandRow from "./command_table";
 import ContentBlockRow from "./content_block_table";
-import SessionRow from "./session_table";
+import ConversationRow from "./conversation_table";
+import ServerRow from "./server_table";
+import UserRow from "./user_table";
 
 /** Type-only namespace exports for generated type groups. */
 
 /** The schema information for all tables in this module. This is defined the same was as the tables would have been defined in the server. */
 const tablesSchema = __schema({
+  command: __table({
+    name: 'command',
+    indexes: [
+      { accessor: 'byConversationId', name: 'command_conversation_id_idx_btree', algorithm: 'btree', columns: [
+        'conversationId',
+      ] },
+      { accessor: 'id', name: 'command_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'byStatus', name: 'command_status_idx_btree', algorithm: 'btree', columns: [
+        'status',
+      ] },
+    ],
+    constraints: [
+      { name: 'command_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, CommandRow),
   contentBlock: __table({
     name: 'content_block',
     indexes: [
+      { accessor: 'byCommandId', name: 'content_block_command_id_idx_btree', algorithm: 'btree', columns: [
+        'commandId',
+      ] },
       { accessor: 'id', name: 'content_block_id_idx_btree', algorithm: 'btree', columns: [
         'id',
-      ] },
-      { accessor: 'bySessionId', name: 'content_block_session_id_idx_btree', algorithm: 'btree', columns: [
-        'sessionId',
       ] },
     ],
     constraints: [
       { name: 'content_block_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, ContentBlockRow),
-  session: __table({
-    name: 'session',
+  conversation: __table({
+    name: 'conversation',
     indexes: [
-      { accessor: 'id', name: 'session_id_idx_btree', algorithm: 'btree', columns: [
+      { accessor: 'id', name: 'conversation_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'byOwnerId', name: 'conversation_owner_id_idx_btree', algorithm: 'btree', columns: [
+        'ownerId',
+      ] },
+    ],
+    constraints: [
+      { name: 'conversation_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, ConversationRow),
+  server: __table({
+    name: 'server',
+    indexes: [
+      { accessor: 'id', name: 'server_id_idx_btree', algorithm: 'btree', columns: [
         'id',
       ] },
     ],
     constraints: [
-      { name: 'session_id_key', constraint: 'unique', columns: ['id'] },
+      { name: 'server_id_key', constraint: 'unique', columns: ['id'] },
     ],
-  }, SessionRow),
+  }, ServerRow),
+  user: __table({
+    name: 'user',
+    indexes: [
+      { accessor: 'identity', name: 'user_identity_idx_btree', algorithm: 'btree', columns: [
+        'identity',
+      ] },
+    ],
+    constraints: [
+      { name: 'user_identity_key', constraint: 'unique', columns: ['identity'] },
+    ],
+  }, UserRow),
 });
 
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */
 const reducersSchema = __reducers(
   __reducerSchema("append_block", AppendBlockReducer),
+  __reducerSchema("claim_command", ClaimCommandReducer),
   __reducerSchema("complete_block", CompleteBlockReducer),
-  __reducerSchema("create_session", CreateSessionReducer),
+  __reducerSchema("complete_command", CompleteCommandReducer),
+  __reducerSchema("create_conversation", CreateConversationReducer),
+  __reducerSchema("register_server", RegisterServerReducer),
+  __reducerSchema("rename_conversation", RenameConversationReducer),
+  __reducerSchema("server_heartbeat", ServerHeartbeatReducer),
+  __reducerSchema("set_display_name", SetDisplayNameReducer),
   __reducerSchema("start_block", StartBlockReducer),
-  __reducerSchema("update_session", UpdateSessionReducer),
+  __reducerSchema("submit_command", SubmitCommandReducer),
+  __reducerSchema("update_command_status", UpdateCommandStatusReducer),
 );
 
 /** The schema information for all procedures in this module. This is defined the same way as the procedures would have been defined in the server. */

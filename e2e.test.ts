@@ -1,74 +1,65 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-// The previous runner test already wrote data to maincloud.
-// This e2e test starts the Vite dev server, opens the UI, and verifies
-// the session and content blocks are visible.
+const BASE_URL = process.env.E2E_URL || 'http://localhost:5174';
 
 test.describe('Claude Code Viewer E2E', () => {
-  test('shows existing sessions and content blocks from SpacetimeDB', async ({ page }) => {
-    // Navigate to the dev server
-    await page.goto('http://localhost:5173', { waitUntil: 'networkidle' });
+  test('full flow: create conversation, submit prompt, see streaming response', async ({
+    page,
+  }) => {
+    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
 
     // Wait for connection
     await expect(page.locator('.header')).toBeVisible({ timeout: 15000 });
 
-    // Should show "Connected" status
-    await expect(page.locator('.status-text')).toHaveText('Connected', { timeout: 15000 });
-
-    // Should show sessions in the sidebar
-    await expect(page.locator('.session-item').first()).toBeVisible({ timeout: 15000 });
-
-    // At least one session should exist (from our runner test)
-    const sessionCount = await page.locator('.session-item').count();
-    expect(sessionCount).toBeGreaterThan(0);
-
-    // The most recent session should have "completed" status
-    await expect(page.locator('.session-status')).toBeVisible({ timeout: 5000 });
-
-    // Content should show "hello world" text from the runner test
-    await expect(page.locator('.text-block pre')).toBeVisible({ timeout: 10000 });
-    const textContent = await page.locator('.text-block pre').textContent();
-    expect(textContent).toContain('hello world');
-
-    // Take a screenshot for verification
-    await page.screenshot({ path: 'e2e-screenshot.png', fullPage: true });
-  });
-
-  test('runner creates a new session visible in the UI in real-time', async ({ page }) => {
-    await page.goto('http://localhost:5173', { waitUntil: 'networkidle' });
-    await expect(page.locator('.status-text')).toHaveText('Connected', { timeout: 15000 });
-
-    // Count existing sessions
-    await page.waitForSelector('.session-item', { timeout: 15000 });
-    const initialCount = await page.locator('.session-item').count();
-
-    // Run the runner in background (spawn a process)
-    const { exec } = await import('child_process');
-    const runnerProc = exec(
-      'npx tsx runner.ts "what is 2 plus 2? answer with just the number"',
-      { cwd: process.cwd(), env: { ...process.env } }
+    // Should show runner count
+    await expect(page.locator('.server-status .status-text')).toContainText(
+      'runner',
+      { timeout: 10000 }
     );
 
-    // Wait for a new session to appear
-    await expect(page.locator('.session-item')).toHaveCount(initialCount + 1, {
-      timeout: 30000,
+    // Click + to create a new conversation
+    await page.locator('.new-conv-btn').click();
+
+    // Type a title
+    await page.locator('.new-conv-form input').fill('E2E Test Conversation');
+    await page.locator('.new-conv-form button').click();
+
+    // Conversation should appear in sidebar
+    await expect(
+      page.locator('.session-item', { hasText: 'E2E Test Conversation' })
+    ).toBeVisible({ timeout: 5000 });
+
+    // It should be auto-selected, showing the prompt bar
+    await expect(page.locator('.prompt-input')).toBeVisible({ timeout: 3000 });
+
+    // Type and submit a prompt
+    await page.locator('.prompt-input').fill('say just the number 42, nothing else');
+    await page.locator('.send-btn').click();
+
+    // Should show the user prompt in the main area
+    await expect(
+      page.locator('.prompt-content', {
+        hasText: 'say just the number 42',
+      })
+    ).toBeVisible({ timeout: 5000 });
+
+    // Wait for response — runner should pick up the command and stream output
+    // This may take up to 30s for Claude to respond
+    await expect(page.locator('.text-block pre').first()).toBeVisible({
+      timeout: 60000,
     });
 
-    // Wait for text content to appear (the answer)
-    await page.waitForTimeout(5000); // give time for streaming to finish
+    // Verify the response contains "42"
+    await page.waitForTimeout(5000); // let streaming finish
+    const responseText = await page.locator('.text-block pre').first().textContent();
+    expect(responseText).toContain('42');
 
-    // Click on the newest session (first in list since sorted desc)
-    await page.locator('.session-item').first().click();
-
-    // Should eventually show some text content
-    await expect(page.locator('.text-block pre').first()).toBeVisible({
+    // Conversation status should go back to idle
+    await expect(page.locator('.session-status.idle')).toBeVisible({
       timeout: 15000,
     });
 
-    // Take a screenshot
-    await page.screenshot({ path: 'e2e-realtime-screenshot.png', fullPage: true });
-
-    // Cleanup
-    runnerProc.kill();
+    // Take screenshot
+    await page.screenshot({ path: 'e2e-full-flow.png', fullPage: true });
   });
 });

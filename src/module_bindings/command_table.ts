@@ -12,7 +12,13 @@ import {
 
 export default __t.row({
   id: __t.u64().primaryKey(),
+  conversationId: __t.u64().name("conversation_id"),
   prompt: __t.string(),
   status: __t.string(),
-  startedAt: __t.timestamp().name("started_at"),
+  submittedBy: __t.identity().name("submitted_by"),
+  claimedBy: __t.option(__t.string()).name("claimed_by"),
+  createdAt: __t.timestamp().name("created_at"),
+  startedAt: __t.option(__t.timestamp()).name("started_at"),
+  completedAt: __t.option(__t.timestamp()).name("completed_at"),
+  errorMessage: __t.option(__t.string()).name("error_message"),
 });

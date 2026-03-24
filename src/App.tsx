@@ -1,54 +1,85 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import './App.css';
-import { tables } from './module_bindings';
-import { useSpacetimeDB, useTable } from 'spacetimedb/react';
+import { tables, reducers } from './module_bindings';
+import { useSpacetimeDB, useTable, useReducer } from 'spacetimedb/react';
 
 function App() {
-  const { isActive: connected } = useSpacetimeDB();
-  const [sessions] = useTable(tables.session);
+  const { identity, isActive: connected } = useSpacetimeDB();
+  const [conversations] = useTable(tables.conversation);
+  const [commands] = useTable(tables.command);
   const [contentBlocks] = useTable(tables.contentBlock);
-  const [selectedSessionId, setSelectedSessionId] = useState<bigint | null>(
-    null
-  );
+  const [servers] = useTable(tables.server);
+  const [users] = useTable(tables.user);
+
+  const createConversation = useReducer(reducers.createConversation);
+  const submitCommand = useReducer(reducers.submitCommand);
+  const setDisplayName = useReducer(reducers.setDisplayName);
+
+  const [selectedConvId, setSelectedConvId] = useState<bigint | null>(null);
+  const [promptText, setPromptText] = useState('');
+  const [newConvTitle, setNewConvTitle] = useState('');
+  const [showNewConv, setShowNewConv] = useState(false);
   const outputRef = useRef<HTMLDivElement>(null);
 
-  // Sort sessions by startedAt descending (newest first)
-  const sortedSessions = [...sessions].sort((a, b) => {
-    const aTime = Number(a.startedAt.microsSinceUnixEpoch / 1000n);
-    const bTime = Number(b.startedAt.microsSinceUnixEpoch / 1000n);
-    return bTime - aTime;
-  });
+  // Filter conversations to only show the current user's
+  const myConversations = identity
+    ? conversations
+        .filter(c => c.ownerId.toHexString() === identity.toHexString())
+        .sort((a, b) => {
+          const aTime = Number(a.updatedAt.microsSinceUnixEpoch / 1000n);
+          const bTime = Number(b.updatedAt.microsSinceUnixEpoch / 1000n);
+          return bTime - aTime;
+        })
+    : [];
 
-  // Auto-select the newest session
+  // Auto-select newest conversation
   useEffect(() => {
-    if (sortedSessions.length > 0 && selectedSessionId === null) {
-      setSelectedSessionId(sortedSessions[0].id);
+    if (myConversations.length > 0 && selectedConvId === null) {
+      setSelectedConvId(myConversations[0].id);
     }
-  }, [sortedSessions.length, selectedSessionId]);
+  }, [myConversations.length, selectedConvId]);
 
-  // Auto-select newly created sessions
-  useEffect(() => {
-    if (sortedSessions.length > 0) {
-      const newest = sortedSessions[0];
-      if (newest.status === 'running') {
-        setSelectedSessionId(newest.id);
-      }
-    }
-  }, [sortedSessions.length]);
+  const selectedConv = conversations.find(c => c.id === selectedConvId);
 
-  // Get blocks for the selected session, sorted by seqNum
-  const sessionBlocks = contentBlocks
-    .filter(b => b.sessionId === selectedSessionId)
-    .sort((a, b) => Number(a.seqNum - b.seqNum));
+  // Commands for selected conversation, sorted by creation time
+  const convCommands = commands
+    .filter(c => c.conversationId === selectedConvId)
+    .sort((a, b) => Number(a.createdAt.microsSinceUnixEpoch - b.createdAt.microsSinceUnixEpoch));
 
-  const currentSession = sessions.find(s => s.id === selectedSessionId);
-
-  // Auto-scroll to bottom when new content arrives
+  // Auto-scroll
   useEffect(() => {
     if (outputRef.current) {
       outputRef.current.scrollTop = outputRef.current.scrollHeight;
     }
-  }, [sessionBlocks]);
+  }, [contentBlocks]);
+
+  const onCreateConversation = useCallback(
+    (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!newConvTitle.trim()) return;
+      createConversation({ title: newConvTitle.trim() });
+      setNewConvTitle('');
+      setShowNewConv(false);
+    },
+    [newConvTitle, createConversation]
+  );
+
+  const onSubmitPrompt = useCallback(
+    (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!promptText.trim() || !selectedConvId) return;
+      submitCommand({ conversationId: selectedConvId, prompt: promptText.trim() });
+      setPromptText('');
+    },
+    [promptText, selectedConvId, submitCommand]
+  );
+
+  const onlineServers = servers.filter(s => s.status !== 'offline');
+
+  // Current user
+  const currentUser = identity
+    ? users.find(u => u.identity.toHexString() === identity.toHexString())
+    : null;
 
   if (!connected) {
     return (
@@ -61,43 +92,80 @@ function App() {
   return (
     <div className="app">
       <header className="header">
-        <h1>Claude Code Viewer</h1>
-        <span className="status-dot connected" />
-        <span className="status-text">Connected</span>
-        {currentSession && (
-          <span className={`session-status ${currentSession.status}`}>
-            {currentSession.status}
+        <h1>Claude Code</h1>
+        <div className="header-right">
+          <div className="server-status">
+            <span
+              className={`status-dot ${onlineServers.length > 0 ? 'connected' : ''}`}
+            />
+            <span className="status-text">
+              {onlineServers.length} runner{onlineServers.length !== 1 ? 's' : ''}
+            </span>
+          </div>
+          {selectedConv && (
+            <span className={`session-status ${selectedConv.status}`}>
+              {selectedConv.status}
+            </span>
+          )}
+          <span className="identity-badge">
+            {currentUser?.displayName ||
+              identity?.toHexString().substring(0, 8)}
           </span>
-        )}
+        </div>
       </header>
 
       <div className="layout">
-        {/* Sidebar: session list */}
+        {/* Sidebar */}
         <aside className="sidebar">
-          <h2>Sessions</h2>
-          {sortedSessions.length === 0 && (
-            <p className="empty">No sessions yet. Run the runner CLI to start one.</p>
+          <div className="sidebar-header">
+            <h2>Conversations</h2>
+            <button
+              className="new-conv-btn"
+              onClick={() => setShowNewConv(!showNewConv)}
+            >
+              +
+            </button>
+          </div>
+
+          {showNewConv && (
+            <form className="new-conv-form" onSubmit={onCreateConversation}>
+              <input
+                type="text"
+                placeholder="Conversation title..."
+                value={newConvTitle}
+                onChange={e => setNewConvTitle(e.target.value)}
+                autoFocus
+              />
+              <button type="submit">Create</button>
+            </form>
           )}
-          {sortedSessions.map(session => {
+
+          {myConversations.length === 0 && !showNewConv && (
+            <p className="empty">
+              No conversations yet. Click + to start one.
+            </p>
+          )}
+
+          {myConversations.map(conv => {
             const date = new Date(
-              Number(session.startedAt.microsSinceUnixEpoch / 1000n)
+              Number(conv.updatedAt.microsSinceUnixEpoch / 1000n)
             );
+            const cmdCount = commands.filter(
+              c => c.conversationId === conv.id
+            ).length;
             return (
               <button
-                key={session.id.toString()}
-                className={`session-item ${session.id === selectedSessionId ? 'active' : ''}`}
-                onClick={() => setSelectedSessionId(session.id)}
+                key={conv.id.toString()}
+                className={`session-item ${conv.id === selectedConvId ? 'active' : ''}`}
+                onClick={() => setSelectedConvId(conv.id)}
               >
-                <div className="session-prompt">
-                  {session.prompt.length > 60
-                    ? session.prompt.substring(0, 60) + '...'
-                    : session.prompt}
-                </div>
+                <div className="session-prompt">{conv.title}</div>
                 <div className="session-meta">
-                  <span className={`status-badge ${session.status}`}>
-                    {session.status}
+                  <span className={`status-badge ${conv.status}`}>
+                    {conv.status}
                   </span>
                   <span className="session-time">
+                    {cmdCount} cmd{cmdCount !== 1 ? 's' : ''} &middot;{' '}
                     {date.toLocaleTimeString([], {
                       hour: '2-digit',
                       minute: '2-digit',
@@ -109,70 +177,151 @@ function App() {
           })}
         </aside>
 
-        {/* Main content: blocks */}
-        <main className="content" ref={outputRef}>
-          {currentSession && (
-            <div className="prompt-banner">
-              <span className="prompt-label">Prompt:</span>
-              <span className="prompt-text">{currentSession.prompt}</span>
-            </div>
+        {/* Main content */}
+        <div className="main-column">
+          <main className="content" ref={outputRef}>
+            {!selectedConv && (
+              <div className="waiting">
+                Select or create a conversation to get started.
+              </div>
+            )}
+
+            {selectedConv && convCommands.length === 0 && (
+              <div className="waiting">
+                No messages yet. Send a prompt below.
+              </div>
+            )}
+
+            {convCommands.map(cmd => (
+              <CommandView
+                key={cmd.id.toString()}
+                cmd={cmd}
+                contentBlocks={contentBlocks.filter(
+                  b => b.commandId === cmd.id
+                )}
+              />
+            ))}
+
+            {selectedConv?.status === 'running' && (
+              <div className="running-indicator">
+                <span className="spinner" /> Running...
+              </div>
+            )}
+          </main>
+
+          {/* Prompt input */}
+          {selectedConv && (
+            <form className="prompt-bar" onSubmit={onSubmitPrompt}>
+              <input
+                type="text"
+                className="prompt-input"
+                placeholder="Send a message..."
+                value={promptText}
+                onChange={e => setPromptText(e.target.value)}
+                disabled={selectedConv.status === 'running'}
+              />
+              <button
+                type="submit"
+                className="send-btn"
+                disabled={
+                  !promptText.trim() || selectedConv.status === 'running'
+                }
+              >
+                Send
+              </button>
+            </form>
           )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
-          {sessionBlocks.length === 0 && currentSession && (
-            <div className="waiting">Waiting for output...</div>
-          )}
+// ---------------------------------------------------------------------------
+// CommandView — renders a single prompt/response cycle
+// ---------------------------------------------------------------------------
 
-          {sessionBlocks.map(block => (
-            <div
-              key={block.id.toString()}
-              className={`block block-${block.blockType}`}
-            >
-              {block.blockType === 'text' && (
-                <div className="text-block">
-                  <pre>{block.content}</pre>
-                  {!block.isComplete && <span className="cursor" />}
-                </div>
-              )}
+function CommandView({
+  cmd,
+  contentBlocks,
+}: {
+  cmd: any;
+  contentBlocks: any[];
+}) {
+  const sortedBlocks = [...contentBlocks].sort(
+    (a, b) => Number(a.seqNum - b.seqNum)
+  );
 
-              {block.blockType === 'tool_use' && (
-                <div className="tool-block">
-                  <div className="tool-header">
-                    <span className="tool-icon">&#9881;</span>
-                    <span className="tool-name">{block.toolName}</span>
-                    {!block.isComplete && (
-                      <span className="spinner" />
-                    )}
-                    {block.isComplete && (
-                      <span className="tool-done">done</span>
+  return (
+    <div className="command-group">
+      {/* User prompt */}
+      <div className="user-prompt">
+        <div className="prompt-icon">You</div>
+        <div className="prompt-content">{cmd.prompt}</div>
+        {cmd.status === 'pending' && (
+          <span className="cmd-status pending">queued</span>
+        )}
+        {cmd.status === 'claimed' && (
+          <span className="cmd-status claimed">claimed</span>
+        )}
+        {cmd.status === 'failed' && (
+          <span className="cmd-status failed">
+            failed: {cmd.errorMessage}
+          </span>
+        )}
+      </div>
+
+      {/* Response blocks */}
+      {sortedBlocks.length > 0 && (
+        <div className="response">
+          <div className="response-icon">Claude</div>
+          <div className="response-content">
+            {sortedBlocks.map(block => (
+              <div
+                key={block.id.toString()}
+                className={`block block-${block.blockType}`}
+              >
+                {block.blockType === 'text' && (
+                  <div className="text-block">
+                    <pre>{block.content}</pre>
+                    {!block.isComplete && <span className="cursor" />}
+                  </div>
+                )}
+
+                {block.blockType === 'tool_use' && (
+                  <div className="tool-block">
+                    <div className="tool-header">
+                      <span className="tool-icon">&#9881;</span>
+                      <span className="tool-name">{block.toolName}</span>
+                      {!block.isComplete && <span className="spinner" />}
+                      {block.isComplete && (
+                        <span className="tool-done">done</span>
+                      )}
+                    </div>
+                    {block.content && (
+                      <details className="tool-input">
+                        <summary>Input</summary>
+                        <pre>{formatJson(block.content)}</pre>
+                      </details>
                     )}
                   </div>
-                  {block.content && (
-                    <details className="tool-input">
-                      <summary>Input</summary>
-                      <pre>{formatJson(block.content)}</pre>
+                )}
+
+                {block.blockType === 'tool_result' && (
+                  <div className="result-block">
+                    <details>
+                      <summary className="result-header">
+                        Tool Result
+                      </summary>
+                      <pre>{block.content}</pre>
                     </details>
-                  )}
-                </div>
-              )}
-
-              {block.blockType === 'tool_result' && (
-                <div className="result-block">
-                  <details>
-                    <summary className="result-header">Tool Result</summary>
-                    <pre>{block.content}</pre>
-                  </details>
-                </div>
-              )}
-            </div>
-          ))}
-
-          {currentSession?.status === 'running' && (
-            <div className="running-indicator">
-              <span className="spinner" /> Running...
-            </div>
-          )}
-        </main>
-      </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

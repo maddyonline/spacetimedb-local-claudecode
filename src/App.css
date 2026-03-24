@@ -16,24 +16,37 @@
   opacity: 0.6;
 }
 
+/* --------------- Header --------------- */
 .header {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
+  gap: 0.75rem;
+  padding: 0.6rem 1rem;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
 }
 
 .header h1 {
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  margin-right: auto;
+}
+
+.header-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.server-status {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .status-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: #666;
 }
@@ -43,14 +56,23 @@
 }
 
 .status-text {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
+  opacity: 0.6;
+}
+
+.identity-badge {
+  font-size: 0.75rem;
+  font-family: monospace;
+  background: var(--hover);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
   opacity: 0.7;
 }
 
 .session-status {
-  font-size: 0.75rem;
-  padding: 0.2rem 0.5rem;
-  border-radius: 4px;
+  font-size: 0.65rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 3px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -61,7 +83,13 @@
   color: #a5d6a7;
 }
 
-.session-status.completed {
+.session-status.idle {
+  background: #263238;
+  color: #90a4ae;
+}
+
+.session-status.completed,
+.session-status.done {
   background: #1a237e;
   color: #9fa8da;
 }
@@ -87,18 +115,66 @@
   padding: 0.5rem;
 }
 
-.sidebar h2 {
-  font-size: 0.8rem;
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  padding: 0.4rem 0.5rem;
+}
+
+.sidebar-header h2 {
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   opacity: 0.5;
-  padding: 0.5rem;
   margin: 0;
+  flex: 1;
+}
+
+.new-conv-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}
+
+.new-conv-form {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.4rem 0.5rem;
+}
+
+.new-conv-form input {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--hover);
+  color: inherit;
+}
+
+.new-conv-form button {
+  font-size: 0.75rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 4px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  cursor: pointer;
 }
 
 .sidebar .empty {
-  font-size: 0.85rem;
-  opacity: 0.5;
+  font-size: 0.8rem;
+  opacity: 0.4;
   padding: 0.5rem;
 }
 
@@ -106,7 +182,7 @@
   display: block;
   width: 100%;
   text-align: left;
-  padding: 0.6rem 0.75rem;
+  padding: 0.55rem 0.65rem;
   margin-bottom: 2px;
   border: none;
   border-radius: 6px;
@@ -127,7 +203,7 @@
 
 .session-prompt {
   font-size: 0.85rem;
-  margin-bottom: 0.3rem;
+  margin-bottom: 0.25rem;
   line-height: 1.3;
   word-break: break-word;
 }
@@ -136,14 +212,12 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.75rem;
-  opacity: 0.6;
+  font-size: 0.7rem;
+  opacity: 0.55;
 }
 
 .status-badge {
-  font-size: 0.65rem;
-  padding: 0.1rem 0.35rem;
-  border-radius: 3px;
+  font-size: 0.6rem;
   text-transform: uppercase;
   font-weight: 600;
 }
@@ -152,6 +226,11 @@
   color: #4caf50;
 }
 
+.status-badge.idle {
+  color: #78909c;
+}
+
+.status-badge.done,
 .status-badge.completed {
   color: #7986cb;
 }
@@ -160,39 +239,100 @@
   color: #ef5350;
 }
 
-/* --------------- Main content --------------- */
+/* --------------- Main column --------------- */
+.main-column {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .content {
   flex: 1;
   overflow-y: auto;
-  padding: 1rem;
+  padding: 1rem 1.5rem;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-}
-
-.prompt-banner {
-  background: var(--hover);
-  border-radius: 6px;
-  padding: 0.75rem 1rem;
-  margin-bottom: 0.5rem;
-  font-size: 0.9rem;
-}
-
-.prompt-label {
-  font-weight: 700;
-  margin-right: 0.5rem;
-  opacity: 0.6;
-}
-
-.prompt-text {
-  font-family: monospace;
+  gap: 0.5rem;
 }
 
 .waiting {
-  opacity: 0.4;
+  opacity: 0.35;
   font-style: italic;
-  padding: 2rem 0;
+  padding: 3rem 0;
   text-align: center;
+}
+
+/* --------------- Command group (prompt + response) --------------- */
+.command-group {
+  margin-bottom: 1rem;
+}
+
+.user-prompt {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+}
+
+.prompt-icon,
+.response-icon {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+.prompt-icon {
+  background: var(--accent);
+  color: #fff;
+}
+
+.response-icon {
+  background: #6d28d9;
+  color: #fff;
+}
+
+.prompt-content {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  padding-top: 0.15rem;
+}
+
+.cmd-status {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.cmd-status.pending {
+  color: #ffa726;
+}
+
+.cmd-status.claimed {
+  color: #42a5f5;
+}
+
+.cmd-status.failed {
+  color: #ef5350;
+}
+
+.response {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+}
+
+.response-content {
+  flex: 1;
+  min-width: 0;
 }
 
 /* --------------- Content blocks --------------- */
@@ -203,7 +343,7 @@
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(3px);
   }
   to {
     opacity: 1;
@@ -211,7 +351,6 @@
   }
 }
 
-/* Text block */
 .text-block pre {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   font-size: 0.9rem;
@@ -237,26 +376,25 @@
   }
 }
 
-/* Tool block */
 .tool-block {
   border: 1px solid var(--border);
   border-radius: 6px;
-  margin: 0.25rem 0;
+  margin: 0.2rem 0;
   overflow: hidden;
 }
 
 .tool-header {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
+  gap: 0.4rem;
+  padding: 0.4rem 0.65rem;
   background: var(--hover);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
 }
 
 .tool-icon {
-  font-size: 0.9rem;
-  opacity: 0.6;
+  font-size: 0.85rem;
+  opacity: 0.5;
 }
 
 .tool-name {
@@ -265,7 +403,7 @@
 }
 
 .tool-done {
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   color: #4caf50;
   text-transform: uppercase;
   font-weight: 600;
@@ -277,49 +415,48 @@
 }
 
 .tool-input summary {
-  padding: 0.4rem 0.75rem;
-  font-size: 0.8rem;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.75rem;
   cursor: pointer;
-  opacity: 0.6;
+  opacity: 0.5;
   user-select: none;
 }
 
 .tool-input pre {
   font-family: 'SF Mono', 'Fira Code', monospace;
-  font-size: 0.8rem;
-  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  padding: 0.4rem 0.65rem;
   white-space: pre-wrap;
   word-break: break-word;
   margin: 0;
-  max-height: 300px;
+  max-height: 250px;
   overflow-y: auto;
 }
 
-/* Tool result */
 .result-block {
   border: 1px solid var(--border);
   border-radius: 6px;
-  margin: 0.1rem 0 0.25rem 0;
+  margin: 0.1rem 0 0.2rem 0;
   overflow: hidden;
 }
 
 .result-header {
-  padding: 0.4rem 0.75rem;
-  font-size: 0.8rem;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.75rem;
   cursor: pointer;
-  opacity: 0.6;
+  opacity: 0.5;
   background: var(--hover);
   user-select: none;
 }
 
 .result-block pre {
   font-family: 'SF Mono', 'Fira Code', monospace;
-  font-size: 0.8rem;
-  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  padding: 0.4rem 0.65rem;
   white-space: pre-wrap;
   word-break: break-word;
   margin: 0;
-  max-height: 400px;
+  max-height: 300px;
   overflow-y: auto;
 }
 
@@ -329,8 +466,8 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0;
-  font-size: 0.85rem;
-  opacity: 0.6;
+  font-size: 0.8rem;
+  opacity: 0.5;
 }
 
 .spinner {
@@ -347,4 +484,50 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+/* --------------- Prompt bar --------------- */
+.prompt-bar {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.prompt-input {
+  flex: 1;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--hover);
+  color: inherit;
+  font-size: 0.9rem;
+  font-family: inherit;
+  outline: none;
+}
+
+.prompt-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.prompt-input:disabled {
+  opacity: 0.4;
+}
+
+.send-btn {
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.send-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
 }

@@ -10,9 +10,23 @@ import {
   type Infer as __Infer,
 } from "spacetimedb";
 
+export const Command = __t.object("Command", {
+  id: __t.u64(),
+  conversationId: __t.u64(),
+  prompt: __t.string(),
+  status: __t.string(),
+  submittedBy: __t.identity(),
+  claimedBy: __t.option(__t.string()),
+  createdAt: __t.timestamp(),
+  startedAt: __t.option(__t.timestamp()),
+  completedAt: __t.option(__t.timestamp()),
+  errorMessage: __t.option(__t.string()),
+});
+export type Command = __Infer<typeof Command>;
+
 export const ContentBlock = __t.object("ContentBlock", {
   id: __t.u64(),
-  sessionId: __t.u64(),
+  commandId: __t.u64(),
   seqNum: __t.u64(),
   blockType: __t.string(),
   content: __t.string(),
@@ -21,11 +35,33 @@ export const ContentBlock = __t.object("ContentBlock", {
 });
 export type ContentBlock = __Infer<typeof ContentBlock>;
 
-export const Session = __t.object("Session", {
+export const Conversation = __t.object("Conversation", {
   id: __t.u64(),
-  prompt: __t.string(),
+  ownerId: __t.identity(),
+  title: __t.string(),
+  claudeSessionId: __t.option(__t.string()),
   status: __t.string(),
-  startedAt: __t.timestamp(),
+  createdAt: __t.timestamp(),
+  updatedAt: __t.timestamp(),
 });
-export type Session = __Infer<typeof Session>;
+export type Conversation = __Infer<typeof Conversation>;
+
+export const Server = __t.object("Server", {
+  id: __t.string(),
+  identity: __t.identity(),
+  hostname: __t.string(),
+  status: __t.string(),
+  currentCommandId: __t.option(__t.u64()),
+  lastHeartbeat: __t.timestamp(),
+  registeredAt: __t.timestamp(),
+});
+export type Server = __Infer<typeof Server>;
+
+export const User = __t.object("User", {
+  identity: __t.identity(),
+  displayName: __t.string(),
+  online: __t.bool(),
+  lastSeen: __t.timestamp(),
+});
+export type User = __Infer<typeof User>;
 

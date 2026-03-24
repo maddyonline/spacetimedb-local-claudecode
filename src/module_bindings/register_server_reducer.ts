@@ -11,6 +11,6 @@ import {
 } from "spacetimedb";
 
 export default {
-  id: __t.u64(),
-  prompt: __t.string(),
+  serverId: __t.string(),
+  hostname: __t.string(),
 };

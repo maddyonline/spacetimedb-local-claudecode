@@ -7,14 +7,28 @@ import { type Infer as __Infer } from "spacetimedb";
 
 // Import all reducer arg schemas
 import AppendBlockReducer from "../append_block_reducer";
+import ClaimCommandReducer from "../claim_command_reducer";
 import CompleteBlockReducer from "../complete_block_reducer";
-import CreateSessionReducer from "../create_session_reducer";
+import CompleteCommandReducer from "../complete_command_reducer";
+import CreateConversationReducer from "../create_conversation_reducer";
+import RegisterServerReducer from "../register_server_reducer";
+import RenameConversationReducer from "../rename_conversation_reducer";
+import ServerHeartbeatReducer from "../server_heartbeat_reducer";
+import SetDisplayNameReducer from "../set_display_name_reducer";
 import StartBlockReducer from "../start_block_reducer";
-import UpdateSessionReducer from "../update_session_reducer";
+import SubmitCommandReducer from "../submit_command_reducer";
+import UpdateCommandStatusReducer from "../update_command_status_reducer";
 
 export type AppendBlockParams = __Infer<typeof AppendBlockReducer>;
+export type ClaimCommandParams = __Infer<typeof ClaimCommandReducer>;
 export type CompleteBlockParams = __Infer<typeof CompleteBlockReducer>;
-export type CreateSessionParams = __Infer<typeof CreateSessionReducer>;
+export type CompleteCommandParams = __Infer<typeof CompleteCommandReducer>;
+export type CreateConversationParams = __Infer<typeof CreateConversationReducer>;
+export type RegisterServerParams = __Infer<typeof RegisterServerReducer>;
+export type RenameConversationParams = __Infer<typeof RenameConversationReducer>;
+export type ServerHeartbeatParams = __Infer<typeof ServerHeartbeatReducer>;
+export type SetDisplayNameParams = __Infer<typeof SetDisplayNameReducer>;
 export type StartBlockParams = __Infer<typeof StartBlockReducer>;
-export type UpdateSessionParams = __Infer<typeof UpdateSessionReducer>;
+export type SubmitCommandParams = __Infer<typeof SubmitCommandReducer>;
+export type UpdateCommandStatusParams = __Infer<typeof UpdateCommandStatusReducer>;
 

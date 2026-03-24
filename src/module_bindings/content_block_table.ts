@@ -12,7 +12,7 @@ import {
 
 export default __t.row({
   id: __t.u64().primaryKey(),
-  sessionId: __t.u64().name("session_id"),
+  commandId: __t.u64().name("command_id"),
   seqNum: __t.u64().name("seq_num"),
   blockType: __t.string().name("block_type"),
   content: __t.string(),

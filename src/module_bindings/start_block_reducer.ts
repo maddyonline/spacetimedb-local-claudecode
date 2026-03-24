@@ -11,7 +11,7 @@ import {
 } from "spacetimedb";
 
 export default {
-  sessionId: __t.u64(),
+  commandId: __t.u64(),
   seqNum: __t.u64(),
   blockType: __t.string(),
   toolName: __t.option(__t.string()),

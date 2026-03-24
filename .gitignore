@@ -1,0 +1,7 @@
+node_modules/
+dist/
+spacetimedb/dist/
+*.png
+test-results/
+playwright-report/
+.env.local

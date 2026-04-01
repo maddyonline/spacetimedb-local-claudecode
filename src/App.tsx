@@ -4,16 +4,14 @@ import { tables, reducers } from './module_bindings';
 import { useSpacetimeDB, useTable, useReducer } from 'spacetimedb/react';
 
 function App() {
-  const { identity, isActive: connected } = useSpacetimeDB();
+  const { isActive: connected } = useSpacetimeDB();
   const [conversations] = useTable(tables.conversation);
   const [commands] = useTable(tables.command);
   const [contentBlocks] = useTable(tables.contentBlock);
   const [servers] = useTable(tables.server);
-  const [users] = useTable(tables.user);
 
   const createConversation = useReducer(reducers.createConversation);
   const submitCommand = useReducer(reducers.submitCommand);
-  const setDisplayName = useReducer(reducers.setDisplayName);
 
   const [selectedConvId, setSelectedConvId] = useState<bigint | null>(null);
   const [promptText, setPromptText] = useState('');
@@ -21,23 +19,28 @@ function App() {
   const [showNewConv, setShowNewConv] = useState(false);
   const outputRef = useRef<HTMLDivElement>(null);
 
-  // Filter conversations to only show the current user's
-  const myConversations = identity
-    ? conversations
-        .filter(c => c.ownerId.toHexString() === identity.toHexString())
-        .sort((a, b) => {
-          const aTime = Number(a.updatedAt.microsSinceUnixEpoch / 1000n);
-          const bTime = Number(b.updatedAt.microsSinceUnixEpoch / 1000n);
-          return bTime - aTime;
-        })
-    : [];
+  // Single-player mode: every connected browser sees the same shared conversation list.
+  const sharedConversations = [...conversations].sort((a, b) => {
+    const aTime = Number(a.updatedAt.microsSinceUnixEpoch / 1000n);
+    const bTime = Number(b.updatedAt.microsSinceUnixEpoch / 1000n);
+    return bTime - aTime;
+  });
 
   // Auto-select newest conversation
   useEffect(() => {
-    if (myConversations.length > 0 && selectedConvId === null) {
-      setSelectedConvId(myConversations[0].id);
+    if (sharedConversations.length === 0) {
+      if (selectedConvId !== null) setSelectedConvId(null);
+      return;
     }
-  }, [myConversations.length, selectedConvId]);
+
+    const selectedStillExists = sharedConversations.some(
+      c => c.id === selectedConvId
+    );
+
+    if (!selectedStillExists) {
+      setSelectedConvId(sharedConversations[0].id);
+    }
+  }, [sharedConversations, selectedConvId]);
 
   const selectedConv = conversations.find(c => c.id === selectedConvId);
 
@@ -76,11 +79,6 @@ function App() {
 
   const onlineServers = servers.filter(s => s.status !== 'offline');
 
-  // Current user
-  const currentUser = identity
-    ? users.find(u => u.identity.toHexString() === identity.toHexString())
-    : null;
-
   if (!connected) {
     return (
       <div className="app">
@@ -107,10 +105,7 @@ function App() {
               {selectedConv.status}
             </span>
           )}
-          <span className="identity-badge">
-            {currentUser?.displayName ||
-              identity?.toHexString().substring(0, 8)}
-          </span>
+          <span className="identity-badge">shared</span>
         </div>
       </header>
 
@@ -140,13 +135,13 @@ function App() {
             </form>
           )}
 
-          {myConversations.length === 0 && !showNewConv && (
+          {sharedConversations.length === 0 && !showNewConv && (
             <p className="empty">
               No conversations yet. Click + to start one.
             </p>
           )}
 
-          {myConversations.map(conv => {
+          {sharedConversations.map(conv => {
             const date = new Date(
               Number(conv.updatedAt.microsSinceUnixEpoch / 1000n)
             );

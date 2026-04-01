@@ -69,6 +69,7 @@ export const create_conversation = spacetimedb.reducer(
   (ctx, { title }) => {
     ctx.db.conversation.insert({
       id: 0n,
+      // Keep the originating identity for provenance, but access is shared.
       ownerId: ctx.sender,
       title,
       claudeSessionId: undefined,
@@ -84,8 +85,6 @@ export const rename_conversation = spacetimedb.reducer(
   (ctx, { conversationId, title }) => {
     const conv = ctx.db.conversation.id.find(conversationId);
     if (!conv) throw new SenderError('Conversation not found');
-    if (conv.ownerId.toHexString() !== ctx.sender.toHexString())
-      throw new SenderError('Not your conversation');
     ctx.db.conversation.id.update({ ...conv, title, updatedAt: ctx.timestamp });
   }
 );
@@ -99,8 +98,6 @@ export const submit_command = spacetimedb.reducer(
   (ctx, { conversationId, prompt }) => {
     const conv = ctx.db.conversation.id.find(conversationId);
     if (!conv) throw new SenderError('Conversation not found');
-    if (conv.ownerId.toHexString() !== ctx.sender.toHexString())
-      throw new SenderError('Not your conversation');
 
     ctx.db.command.insert({
       id: 0n,
@@ -291,4 +288,3 @@ export const complete_block = spacetimedb.reducer(
     }
   }
 );
-

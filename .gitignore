@@ -1,6 +1,7 @@
 node_modules/
 dist/
 spacetimedb/dist/
+.run/
 *.png
 test-results/
 playwright-report/

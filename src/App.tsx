@@ -3,6 +3,8 @@ import './App.css';
 import { tables, reducers } from './module_bindings';
 import { useSpacetimeDB, useTable, useReducer } from 'spacetimedb/react';
 
+const MOBILE_BREAKPOINT = 860;
+
 function App() {
   const { isActive: connected } = useSpacetimeDB();
   const [conversations] = useTable(tables.conversation);
@@ -17,6 +19,7 @@ function App() {
   const [promptText, setPromptText] = useState('');
   const [newConvTitle, setNewConvTitle] = useState('');
   const [showNewConv, setShowNewConv] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const outputRef = useRef<HTMLDivElement>(null);
 
   // Single-player mode: every connected browser sees the same shared conversation list.
@@ -63,9 +66,19 @@ function App() {
       createConversation({ title: newConvTitle.trim() });
       setNewConvTitle('');
       setShowNewConv(false);
+      if (typeof window !== 'undefined' && window.innerWidth <= MOBILE_BREAKPOINT) {
+        setSidebarOpen(false);
+      }
     },
     [newConvTitle, createConversation]
   );
+
+  const onSelectConversation = useCallback((conversationId: bigint) => {
+    setSelectedConvId(conversationId);
+    if (typeof window !== 'undefined' && window.innerWidth <= MOBILE_BREAKPOINT) {
+      setSidebarOpen(false);
+    }
+  }, []);
 
   const onSubmitPrompt = useCallback(
     (e: React.FormEvent) => {
@@ -78,6 +91,9 @@ function App() {
   );
 
   const onlineServers = servers.filter(s => s.status !== 'offline');
+  const selectedUpdatedAt = selectedConv
+    ? new Date(Number(selectedConv.updatedAt.microsSinceUnixEpoch / 1000n))
+    : null;
 
   if (!connected) {
     return (
@@ -90,7 +106,29 @@ function App() {
   return (
     <div className="app">
       <header className="header">
-        <h1>Claude Code</h1>
+        <div className="header-left">
+          <button
+            type="button"
+            className="sidebar-toggle"
+            onClick={() => setSidebarOpen(open => !open)}
+            aria-label={sidebarOpen ? 'Close conversations' : 'Open conversations'}
+            aria-expanded={sidebarOpen}
+          >
+            <span />
+            <span />
+            <span />
+          </button>
+          <div className="brand-stack">
+            <span className="brand-kicker">Shared workspace</span>
+            <h1>Claude Code</h1>
+          </div>
+        </div>
+        <div className="header-center">
+          <span className="header-label">Active conversation</span>
+          <span className="header-title">
+            {selectedConv?.title ?? 'Select a conversation'}
+          </span>
+        </div>
         <div className="header-right">
           <div className="server-status">
             <span
@@ -109,17 +147,35 @@ function App() {
         </div>
       </header>
 
+      <button
+        type="button"
+        className={`sidebar-backdrop ${sidebarOpen ? 'open' : ''}`}
+        aria-label="Close conversations"
+        onClick={() => setSidebarOpen(false)}
+      />
+
       <div className="layout">
         {/* Sidebar */}
-        <aside className="sidebar">
+        <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
           <div className="sidebar-header">
             <h2>Conversations</h2>
-            <button
-              className="new-conv-btn"
-              onClick={() => setShowNewConv(!showNewConv)}
-            >
-              +
-            </button>
+            <div className="sidebar-actions">
+              <button
+                type="button"
+                className="new-conv-btn"
+                onClick={() => setShowNewConv(!showNewConv)}
+              >
+                +
+              </button>
+              <button
+                type="button"
+                className="sidebar-close"
+                onClick={() => setSidebarOpen(false)}
+                aria-label="Close conversations"
+              >
+                x
+              </button>
+            </div>
           </div>
 
           {showNewConv && (
@@ -152,7 +208,7 @@ function App() {
               <button
                 key={conv.id.toString()}
                 className={`session-item ${conv.id === selectedConvId ? 'active' : ''}`}
-                onClick={() => setSelectedConvId(conv.id)}
+                onClick={() => onSelectConversation(conv.id)}
               >
                 <div className="session-prompt">{conv.title}</div>
                 <div className="session-meta">
@@ -174,6 +230,43 @@ function App() {
 
         {/* Main content */}
         <div className="main-column">
+          <section className="conversation-banner">
+            {selectedConv ? (
+              <>
+                <div className="conversation-copy">
+                  <span className="conversation-kicker">Current thread</span>
+                  <h2>{selectedConv.title}</h2>
+                </div>
+                <div className="conversation-meta">
+                  <span>{convCommands.length} cmd{convCommands.length !== 1 ? 's' : ''}</span>
+                  {selectedUpdatedAt && (
+                    <span>
+                      Updated{' '}
+                      {selectedUpdatedAt.toLocaleTimeString([], {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="conversation-copy">
+                  <span className="conversation-kicker">Shared thread</span>
+                  <h2>Pick a conversation or start a fresh one</h2>
+                </div>
+                <button
+                  type="button"
+                  className="conversation-drawer-btn"
+                  onClick={() => setSidebarOpen(true)}
+                >
+                  Browse conversations
+                </button>
+              </>
+            )}
+          </section>
+
           <main className="content" ref={outputRef}>
             {!selectedConv && (
               <div className="waiting">

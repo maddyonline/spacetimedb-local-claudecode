@@ -1,67 +1,103 @@
-# SpacetimeDB TypeScript Quickstart Chat
+# Claude Code Viewer with SpacetimeDB
 
-This is a simple chat application that demonstrates how to use SpacetimeDB with TypeScript and React. The chat application is a simple chat room where users can send messages to each other. The chat application uses SpacetimeDB to store the chat messages.
+This project is a local-first Claude Code viewer built with React, Vite, and SpacetimeDB.
 
-It is based directly on the plain React + TypeScript + Vite template. You can follow the quickstart guide for how creating this project from scratch at [SpacetimeDB TypeScript Quickstart](https://spacetimedb.com/docs/sdks/typescript/quickstart).
+It has three moving parts:
 
-You can follow the instructions for creating your own SpacetimeDB module here: [SpacetimeDB Rust Module Quickstart](https://spacetimedb.com/docs/modules/rust/quickstart). Place the module in the `quickstart-chat/server` directory for compability with this project.
+- a SpacetimeDB module in `spacetimedb/`
+- a background runner in `runner.ts` that claims queued commands and invokes `claude`
+- a browser UI in `src/` that streams shared conversation state in real time
 
-In order to run this example, you need to:
+The app is configured for a single shared workspace across devices and browsers. If you open it on your Mac and on your iPhone, both clients see the same conversations and command history.
 
-- `pnpm build` in the root directory (`spacetimedb-typescriptsdk`)
-- `pnpm install` in this directory
-- `pnpm build` in this directory
-- `pnpm dev` in this directory to run the example
+## Features
 
-Below is copied from the original template README:
+- Shared conversation state across browsers and devices
+- Mobile-responsive UI with a slide-in conversation drawer
+- Local SpacetimeDB backend for realtime sync
+- Tailscale-friendly browser access for remote use from iPhone/iPad
+- One-command local stack startup with `just up`
 
-# React + TypeScript + Vite
+## Requirements
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+- Node.js 22+
+- `npm`
+- `spacetime` CLI 2.1.x
+- `just`
+- `claude` CLI available on `PATH` if you want the runner to execute prompts
 
-Currently, two official plugins are available:
+Optional:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- Tailscale, if you want to access the UI securely from another device
 
-## Expanding the ESLint configuration
+## Quick Start
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+From the repo root:
 
-- Configure the top-level `parserOptions` property like this:
-
-```js
-export default tseslint.config({
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-});
+```bash
+just up
 ```
 
-- Replace `tseslint.configs.recommended` to `tseslint.configs.recommendedTypeChecked` or `tseslint.configs.strictTypeChecked`
-- Optionally add `...tseslint.configs.stylisticTypeChecked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and update the config:
+This will:
 
-```js
-// eslint.config.js
-import react from 'eslint-plugin-react';
+1. stop any existing stack started by this repo
+2. start a dedicated SpacetimeDB instance on port `3100`
+3. publish the module to that local database
+4. start the runner
+5. start the Vite UI on port `5173`
+6. print the local and Tailscale URLs
 
-export default tseslint.config({
-  // Set the react version
-  settings: { react: { version: '18.3' } },
-  plugins: {
-    // Add the react plugin
-    react,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended rules
-    ...react.configs.recommended.rules,
-    ...react.configs['jsx-runtime'].rules,
-  },
-});
+To stop the stack:
+
+```bash
+just down
 ```
+
+## URLs
+
+By default `just up` prints:
+
+- local UI: `http://127.0.0.1:5173`
+- local SpacetimeDB HTTP: `http://127.0.0.1:3100`
+- local SpacetimeDB WS: `ws://127.0.0.1:3100`
+- Tailscale UI: `http://<tailnet-ip>:5173`
+- Tailscale WS: `ws://<tailnet-ip>:3100`
+
+The launcher uses `3100` for SpacetimeDB so it does not collide with other local apps commonly using `3000`.
+
+## Logs
+
+Runtime logs are written to `.run/`:
+
+- `.run/db.log`
+- `.run/publish.log`
+- `.run/runner.log`
+- `.run/ui.log`
+
+## Manual Development
+
+If you do not want to use `just`, the equivalent flow is:
+
+```bash
+spacetime start --listen-addr 0.0.0.0:3100 --data-dir .run/spacetime-data --non-interactive
+spacetime publish personal-dev-g2z43 --module-path spacetimedb --server http://127.0.0.1:3100 -y
+SPACETIMEDB_URI=ws://127.0.0.1:3100 SPACETIMEDB_DB_NAME=personal-dev-g2z43 npm run runner
+VITE_SPACETIMEDB_HOST=ws://127.0.0.1:3100 VITE_SPACETIMEDB_DB_NAME=personal-dev-g2z43 npm run dev -- --host 0.0.0.0 --port 5173
+```
+
+For remote access over Tailscale, point `VITE_SPACETIMEDB_HOST` at the Mac's Tailscale IP instead of `127.0.0.1`.
+
+## Repo Structure
+
+```text
+spacetimedb/   SpacetimeDB module schema + reducers
+src/           React client
+runner.ts      Claude worker process
+scripts/       Local dev launcher helpers
+Justfile       One-command stack management
+```
+
+## Notes
+
+- The checked-in `spacetime:publish:local` npm script is stale; use `just up` or the manual publish command above.
+- The app is intentionally in shared single-user mode right now. It is not modeling separate accounts or private per-user conversations.
